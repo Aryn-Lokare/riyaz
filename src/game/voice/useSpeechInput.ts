@@ -60,21 +60,52 @@ export function useSpeechInput({
 }: UseSpeechInputOptions) {
   const [state, setState] = useState<VoiceInputState>("idle");
   const [pipelineMode, setPipelineMode] =
-    useState<VoicePipelineMode>("wispr-flow");
+    useState<VoicePipelineMode>("browser-stt");
   const [transcript, setTranscript] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
-  const useBrowserFallbackRef = useRef(false);
+  const browserSttFailedRef = useRef(false);
+  const audioUploadFailedRef = useRef(false);
+  const stateRef = useRef<VoiceInputState>("idle");
+  const onTranscriptRef = useRef(onTranscript);
+  const onBargeInRef = useRef(onBargeIn);
+  const startAudioUploadRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+  }, [onTranscript]);
+
+  useEffect(() => {
+    onBargeInRef.current = onBargeIn;
+  }, [onBargeIn]);
 
   const startBrowserSttFallback = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
+      browserSttFailedRef.current = true;
+      if (!audioUploadFailedRef.current && typeof MediaRecorder !== "undefined") {
+        void startAudioUploadRef.current();
+        return;
+      }
       setState("error");
       setErrorMsg("Voice unavailable. Use tap chips below.");
       return;
+    }
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // ignore abort errors
+      }
+      recognitionRef.current = null;
     }
 
     setPipelineMode("browser-stt");
@@ -89,18 +120,31 @@ export function useSpeechInput({
         if (text) {
           setTranscript(text);
           setState("heard");
-          onTranscript(text);
+          onTranscriptRef.current(text);
         } else {
           setState("idle");
         }
       };
 
-      rec.onerror = () => {
+      rec.onerror = (e) => {
+        if (e.error === "no-speech" || e.error === "aborted") {
+          setState("idle");
+          return;
+        }
+        browserSttFailedRef.current = true;
+        if (!audioUploadFailedRef.current && typeof MediaRecorder !== "undefined") {
+          setErrorMsg("Speech recognition failed; switched to audio upload.");
+          void startAudioUploadRef.current();
+          return;
+        }
         setState("error");
-        setErrorMsg("Browser STT error. Use tap chips below.");
+        setErrorMsg("Voice unavailable. Use tap chips below.");
       };
 
       rec.onend = () => {
+        if (recognitionRef.current === rec) {
+          recognitionRef.current = null;
+        }
         setState((prev) => (prev === "listening" ? "idle" : prev));
       };
 
@@ -108,10 +152,15 @@ export function useSpeechInput({
       rec.start();
       setState("listening");
     } catch {
+      browserSttFailedRef.current = true;
+      if (!audioUploadFailedRef.current && typeof MediaRecorder !== "undefined") {
+        void startAudioUploadRef.current();
+        return;
+      }
       setState("error");
-      setErrorMsg("Browser STT unavailable. Use tap chips below.");
+      setErrorMsg("Voice unavailable. Use tap chips below.");
     }
-  }, [lang, onTranscript]);
+  }, [lang]);
 
   const startWisprFlowRecorder = useCallback(async () => {
     try {
@@ -146,24 +195,29 @@ export function useSpeechInput({
             setPipelineMode("wispr-flow");
             setTranscript(data.text);
             setState("heard");
-            onTranscript(data.text);
+            onTranscriptRef.current(data.text);
             return;
           }
 
-          if (data.fallbackToBrowserStt || !res.ok) {
-            useBrowserFallbackRef.current = true;
+          audioUploadFailedRef.current = true;
+          if (!browserSttFailedRef.current && getSpeechRecognitionCtor()) {
             setPipelineMode("browser-stt");
             setState("error");
-            setErrorMsg("Wispr Flow unavailable; switched to Browser STT.");
+            setErrorMsg("Audio upload unavailable; switched to Browser STT.");
             return;
           }
-
-          setState("idle");
-        } catch {
-          useBrowserFallbackRef.current = true;
-          setPipelineMode("browser-stt");
           setState("error");
-          setErrorMsg("Wispr Flow failed; switched to Browser STT.");
+          setErrorMsg("Voice unavailable. Use tap chips below.");
+        } catch {
+          audioUploadFailedRef.current = true;
+          if (!browserSttFailedRef.current && getSpeechRecognitionCtor()) {
+            setPipelineMode("browser-stt");
+            setState("error");
+            setErrorMsg("Audio upload failed; switched to Browser STT.");
+            return;
+          }
+          setState("error");
+          setErrorMsg("Voice unavailable. Use tap chips below.");
         }
       };
 
@@ -172,21 +226,34 @@ export function useSpeechInput({
       setPipelineMode("wispr-flow");
       setState("listening");
     } catch {
-      startBrowserSttFallback();
+      audioUploadFailedRef.current = true;
+      setState("error");
+      setErrorMsg("Voice unavailable. Use tap chips below.");
     }
-  }, [lang, onTranscript, startBrowserSttFallback]);
+  }, [lang]);
+
+  useEffect(() => {
+    startAudioUploadRef.current = startWisprFlowRecorder;
+  }, [startWisprFlowRecorder]);
 
   const startListening = useCallback(() => {
-    onBargeIn?.();
+    if (stateRef.current === "listening") return;
+    onBargeInRef.current?.();
     setErrorMsg(null);
 
-    if (useBrowserFallbackRef.current || typeof MediaRecorder === "undefined") {
+    if (!browserSttFailedRef.current && getSpeechRecognitionCtor()) {
       startBrowserSttFallback();
       return;
     }
 
-    void startWisprFlowRecorder();
-  }, [onBargeIn, startBrowserSttFallback, startWisprFlowRecorder]);
+    if (!audioUploadFailedRef.current && typeof MediaRecorder !== "undefined") {
+      void startWisprFlowRecorder();
+      return;
+    }
+
+    setState("error");
+    setErrorMsg("Voice unavailable. Use tap chips below.");
+  }, [startBrowserSttFallback, startWisprFlowRecorder]);
 
   const stopListening = useCallback(() => {
     if (
@@ -204,6 +271,27 @@ export function useSpeechInput({
       }
       recognitionRef.current = null;
     }
+  }, []);
+
+  const abortListening = useCallback(() => {
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state === "recording"
+    ) {
+      mediaRecorderRef.current.onstop = null;
+      mediaRecorderRef.current.stop();
+      mediaRecorderRef.current.stream.getTracks().forEach((t) => t.stop());
+      mediaRecorderRef.current = null;
+    }
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // ignore abort errors
+      }
+      recognitionRef.current = null;
+    }
+    setState((prev) => (prev === "listening" ? "idle" : prev));
   }, []);
 
   // Push-to-talk Spacebar shortcut
@@ -240,5 +328,6 @@ export function useSpeechInput({
     errorMsg,
     startListening,
     stopListening,
+    abortListening,
   };
 }

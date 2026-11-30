@@ -1,0 +1,361 @@
+[
+  {
+    "transcript": "Hello, Sharma Electricals speaking",
+    "lang": "en",
+    "stage": "call.ringing",
+    "expectedActionId": "ANSWER_CALL"
+  },
+  {
+    "transcript": "Haan boliye, kaun bol raha hai?",
+    "lang": "hi",
+    "stage": "call.ringing",
+    "expectedActionId": "ANSWER_CALL"
+  },
+  {
+    "transcript": "hellow sharma electrical",
+    "lang": "en",
+    "stage": "call.ringing",
+    "expectedActionId": "ANSWER_CALL"
+  },
+  {
+    "transcript": "फोन उठाओ",
+    "lang": "hi",
+    "stage": "call.ringing",
+    "expectedActionId": "ANSWER_CALL"
+  },
+  {
+    "transcript": "Switch on the main supply",
+    "lang": "en",
+    "stage": "call.ringing",
+    "expectedActionId": "NONE",
+    "category": "out_of_stage"
+  },
+  {
+    "transcript": "Is the whole house dark or do neighbours have power?",
+    "lang": "en",
+    "stage": "call.onCall",
+    "expectedActionId": "ASK_WHOLE_HOUSE"
+  },
+  {
+    "transcript": "Kya poore ghar ki light gayi hai ya pados mein light hai?",
+    "lang": "hi",
+    "stage": "call.onCall",
+    "expectedActionId": "ASK_WHOLE_HOUSE"
+  },
+  {
+    "transcript": "Did you notice any burning smell or smoke?",
+    "lang": "en",
+    "stage": "call.onCall",
+    "expectedActionId": "ASK_BURNING_SMELL"
+  },
+  {
+    "transcript": "Koi jalne ki smell ya dhuan aaya kya?",
+    "lang": "hi",
+    "stage": "call.onCall",
+    "expectedActionId": "ASK_BURNING_SMELL"
+  },
+  {
+    "transcript": "We are coming over right now",
+    "lang": "en",
+    "stage": "call.onCall",
+    "expectedActionId": "START_JOB"
+  },
+  {
+    "transcript": "Chalo aapke ghar aa rahe hain",
+    "lang": "hi",
+    "stage": "call.onCall",
+    "expectedActionId": "START_JOB"
+  },
+  {
+    "transcript": "Open the wall socket",
+    "lang": "en",
+    "stage": "call.onCall",
+    "expectedActionId": "NONE",
+    "category": "out_of_stage"
+  },
+  {
+    "transcript": "Take the gloves",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "gloves" }
+  },
+  {
+    "transcript": "Take the tester",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "tester" }
+  },
+  {
+    "transcript": "take voltaj testr",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "tester" }
+  },
+  {
+    "transcript": "Pack the torch flashlight",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "torch" }
+  },
+  {
+    "transcript": "Pack insulated screwdriver",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "screwdriver" }
+  },
+  {
+    "transcript": "दस्ताने बैग में रख लो",
+    "lang": "hi",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "gloves" }
+  },
+  {
+    "transcript": "टॉर्च ले लो",
+    "lang": "hi",
+    "stage": "kit",
+    "expectedActionId": "PICK_ITEM",
+    "expectedParameters": { "item": "torch" }
+  },
+  {
+    "transcript": "Take the gloves and take the tester",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActions": [
+      { "id": "PICK_ITEM", "parameters": { "item": "gloves" } },
+      { "id": "PICK_ITEM", "parameters": { "item": "tester" } }
+    ],
+    "category": "multi_command"
+  },
+  {
+    "transcript": "We are done packing, let us enter the house",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "LEAVE"
+  },
+  {
+    "transcript": "Chalo ghar ke andar chalte hain",
+    "lang": "hi",
+    "stage": "kit",
+    "expectedActionId": "LEAVE"
+  },
+  {
+    "transcript": "Tighten the neutral terminal",
+    "lang": "en",
+    "stage": "kit",
+    "expectedActionId": "NONE",
+    "category": "out_of_stage"
+  },
+  {
+    "transcript": "Open the switchboard cover",
+    "lang": "en",
+    "stage": "investigate.lookingAround",
+    "expectedActionId": "OPEN_BOARD"
+  },
+  {
+    "transcript": "open switch bord",
+    "lang": "en",
+    "stage": "investigate.lookingAround",
+    "expectedActionId": "OPEN_BOARD"
+  },
+  {
+    "transcript": "मेन बोर्ड खोलो",
+    "lang": "hi",
+    "stage": "investigate.lookingAround",
+    "expectedActionId": "OPEN_BOARD"
+  },
+  {
+    "transcript": "Try resetting the tripped MCB",
+    "lang": "en",
+    "stage": "investigate.boardOpen",
+    "expectedActionId": "RESET_MCB"
+  },
+  {
+    "transcript": "MCB ko upar karke dekho",
+    "lang": "hi",
+    "stage": "investigate.boardOpen",
+    "expectedActionId": "RESET_MCB"
+  },
+  {
+    "transcript": "Let us go inspect the wall socket",
+    "lang": "en",
+    "stage": "investigate.boardOpen",
+    "expectedActionId": "PROCEED_DANGER"
+  },
+  {
+    "transcript": "Please stay away from the electrical wall",
+    "lang": "en",
+    "stage": "danger.warnFamily",
+    "expectedActionId": "WARN_FAMILY"
+  },
+  {
+    "transcript": "Aap sab log deewar se door raho",
+    "lang": "hi",
+    "stage": "danger.warnFamily",
+    "expectedActionId": "WARN_FAMILY"
+  },
+  {
+    "transcript": "बच्चों को बोर्ड से दूर रखो",
+    "lang": "hi",
+    "stage": "danger.warnFamily",
+    "expectedActionId": "WARN_FAMILY"
+  },
+  {
+    "transcript": "Warn the family and switch off the main supply",
+    "lang": "en",
+    "stage": "danger.warnFamily",
+    "expectedActions": [
+      { "id": "WARN_FAMILY" },
+      { "id": "ISOLATE_MAIN" }
+    ],
+    "category": "multi_command"
+  },
+  {
+    "transcript": "Switch off the main power supply",
+    "lang": "en",
+    "stage": "danger.isolate",
+    "expectedActionId": "ISOLATE_MAIN"
+  },
+  {
+    "transcript": "मेन सप्लाई बंद करो",
+    "lang": "hi",
+    "stage": "danger.isolate",
+    "expectedActionId": "ISOLATE_MAIN"
+  },
+  {
+    "transcript": "Main switch band kar do",
+    "lang": "hi",
+    "stage": "danger.isolate",
+    "expectedActionId": "ISOLATE_MAIN"
+  },
+  {
+    "transcript": "Don't switch off the main supply",
+    "lang": "en",
+    "stage": "danger.isolate",
+    "expectedActionId": "NONE",
+    "category": "negation"
+  },
+  {
+    "transcript": "Put the safety lockout tag on the switch",
+    "lang": "en",
+    "stage": "danger.lockout",
+    "expectedActionId": "PLACE_LOCKOUT_TAG"
+  },
+  {
+    "transcript": "Lockout tag laga do taaki koi on na kare",
+    "lang": "hi",
+    "stage": "danger.lockout",
+    "expectedActionId": "PLACE_LOCKOUT_TAG"
+  },
+  {
+    "transcript": "Test for voltage to verify zero volts",
+    "lang": "en",
+    "stage": "danger.verify",
+    "expectedActionId": "TEST_VOLTAGE"
+  },
+  {
+    "transcript": "वोल्टेज चेक करो",
+    "lang": "hi",
+    "stage": "danger.verify",
+    "expectedActionId": "TEST_VOLTAGE"
+  },
+  {
+    "transcript": "Tester se check karo current toh nahi hai",
+    "lang": "hi",
+    "stage": "danger.verify",
+    "expectedActionId": "TEST_VOLTAGE"
+  },
+  {
+    "transcript": "Open the socket cover",
+    "lang": "en",
+    "stage": "danger.open",
+    "expectedActionId": "OPEN_SOCKET"
+  },
+  {
+    "transcript": "सॉकेट कवर खोलो",
+    "lang": "hi",
+    "stage": "danger.open",
+    "expectedActionId": "OPEN_SOCKET"
+  },
+  {
+    "transcript": "Do not open the socket cover yet",
+    "lang": "en",
+    "stage": "danger.open",
+    "expectedActionId": "NONE",
+    "category": "negation"
+  },
+  {
+    "transcript": "Socket mat kholo",
+    "lang": "hi",
+    "stage": "danger.open",
+    "expectedActionId": "NONE",
+    "category": "negation"
+  },
+  {
+    "transcript": "Tighten the loose neutral terminal screw",
+    "lang": "en",
+    "stage": "repair.tighten",
+    "expectedActionId": "TIGHTEN_TERMINAL"
+  },
+  {
+    "transcript": "tighden nutral wire",
+    "lang": "en",
+    "stage": "repair.tighten",
+    "expectedActionId": "TIGHTEN_TERMINAL"
+  },
+  {
+    "transcript": "न्यूट्रल टर्मिनल कस दो",
+    "lang": "hi",
+    "stage": "repair.tighten",
+    "expectedActionId": "TIGHTEN_TERMINAL"
+  },
+  {
+    "transcript": "Switch on the main supply to restore lights",
+    "lang": "en",
+    "stage": "repair.restore",
+    "expectedActionId": "RESTORE_SUPPLY"
+  },
+  {
+    "transcript": "सप्लाई चालू करो",
+    "lang": "hi",
+    "stage": "repair.restore",
+    "expectedActionId": "RESTORE_SUPPLY"
+  },
+  {
+    "transcript": "Don't switch it on yet",
+    "lang": "en",
+    "stage": "repair.restore",
+    "expectedActionId": "NONE",
+    "category": "negation"
+  },
+  {
+    "transcript": "Supply chalu mat karo",
+    "lang": "hi",
+    "stage": "repair.restore",
+    "expectedActionId": "NONE",
+    "category": "negation"
+  },
+  {
+    "transcript": "What should I do next?",
+    "lang": "en",
+    "stage": "danger.verify",
+    "expectedActionId": "HELP"
+  },
+  {
+    "transcript": "Ab kya karun bhaiya?",
+    "lang": "hi",
+    "stage": "danger.verify",
+    "expectedActionId": "HELP"
+  },
+  {
+    "transcript": "Please repeat that line",
+    "lang": "en",
+    "stage": "repair.tighten",
+    "expectedActionId": "REPEAT"
+  }
+]
