@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AuthGuard } from "@/src/components/AuthGuard";
 
 type AttemptRow = {
   id: string;
@@ -19,7 +20,7 @@ type AttemptRow = {
   mistakes: string[];
 };
 
-export default function TrainerPage() {
+function TrainerContent() {
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [source, setSource] = useState<string>("loading");
 
@@ -110,5 +111,13 @@ export default function TrainerPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function TrainerPage() {
+  return (
+    <AuthGuard>
+      <TrainerContent />
+    </AuthGuard>
   );
 }

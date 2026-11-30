@@ -19,7 +19,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Riyaz – Voice-Controlled Skill Training",
   icons: {
-    icon: "/logo.svg",
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+    shortcut: "/favicon.svg",
   },
   description:
     "Play a story with your voice. Take the call, make the repair, and learn from every consequence – safely. First case: Blackout: The Night Shift (electrician safety). Free, English and हिन्दी.",

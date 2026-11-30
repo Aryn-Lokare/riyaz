@@ -23,6 +23,7 @@ import { getChipsForState } from "@/src/game/ui/stageHints";
 import { TopBar } from "@/src/game/ui/TopBar";
 import { useSpeechInput } from "@/src/game/voice/useSpeechInput";
 import { useSpeechOutput } from "@/src/game/voice/useSpeechOutput";
+import { AuthGuard } from "@/src/components/AuthGuard";
 
 function getCurrentAct(value: unknown): ActName {
   if (typeof value === "string") return value as ActName;
@@ -38,7 +39,7 @@ type PendingConfirmation = {
   label: string;
 };
 
-export default function PlayPage() {
+function PlayContent() {
   const [snapshot, send] = useMachine(blackoutMachine);
   const [lang, setLang] = useState<DialogueLang>("en");
   const [captionsEnabled, setCaptionsEnabled] = useState(true);
@@ -328,5 +329,13 @@ export default function PlayPage() {
         />
       )}
     </main>
+  );
+}
+
+export default function PlayPage() {
+  return (
+    <AuthGuard>
+      <PlayContent />
+    </AuthGuard>
   );
 }

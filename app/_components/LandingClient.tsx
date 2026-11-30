@@ -183,7 +183,7 @@ function DemoCard() {
           </button>
         ))}
         <Link
-          href="/play"
+          href="/auth"
           className="ml-auto text-xs font-medium text-[var(--accent-blue)] hover:underline whitespace-nowrap py-1.5"
         >
           🎙 {content.demoCard.ghostCta} →
@@ -253,7 +253,7 @@ function Nav({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
             {lang === "en" ? content.footer.langToggle.hi : content.footer.langToggle.en}
           </button>
 
-          <Link href="/play" className="btn-primary text-xs px-4 py-2 min-h-[36px]">
+          <Link href="/auth" className="btn-primary text-xs px-4 py-2 min-h-[36px]">
             {content.nav.cta}
           </Link>
 
@@ -333,7 +333,7 @@ function ReturningBanner() {
           <span className="chip text-[11px]">🔥 {learner.streakDays}d</span>
         ) : null}
       </div>
-      <Link href="/play" className="btn-primary w-full mt-3 justify-center text-xs">
+      <Link href="/auth" className="btn-primary w-full mt-3 justify-center text-xs">
         Resume
       </Link>
     </div>
@@ -549,12 +549,12 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
 
             <Reveal delay={160}>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Link href="/play" className="btn-primary">
+                <Link href="/auth" className="btn-primary">
                   {t(content.hero.cta1, lang)} <span aria-hidden="true">↗</span>
                 </Link>
-                <a href="#how-it-works" className="btn-secondary">
+                <Link href="/auth" className="btn-secondary">
                   {t(content.hero.cta2, lang)} <span aria-hidden="true">↗</span>
-                </a>
+                </Link>
               </div>
             </Reveal>
 
@@ -639,7 +639,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
             {/* Primary CTA mid-page */}
             <Reveal delay={100}>
               <div className="mt-10 flex justify-center">
-                <Link href="/play" className="btn-primary">{t(content.hero.cta1, lang)}</Link>
+                <Link href="/auth" className="btn-primary">{t(content.hero.cta1, lang)}</Link>
               </div>
             </Reveal>
           </div>
@@ -742,7 +742,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
                   trade={content.trades.live.trade}
                   tag={content.trades.live.tag}
                   description={content.trades.live.description}
-                  href={content.trades.live.href}
+                  href="/auth"
                 />
               </Reveal>
               {content.trades.planned.map((c, i) => (
@@ -823,9 +823,9 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
                   ))}
                 </ul>
                 <Reveal delay={140}>
-                  <button type="button" className="btn-primary">
+                  <Link href="/auth" className="btn-primary">
                     {content.trainers.cta}
-                  </button>
+                  </Link>
                 </Reveal>
               </div>
             </div>
@@ -869,7 +869,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
             </Reveal>
             <Reveal delay={120}>
               <div className="mt-8">
-                <Link href="/play" className="btn-primary text-base px-8 py-4">
+                <Link href="/auth" className="btn-primary text-base px-8 py-4">
                   {t(content.finalCta.cta, lang)}
                 </Link>
               </div>
