@@ -30,6 +30,7 @@ import { getChipsForState } from "@/src/game/ui/stageHints";
 import { TopBar } from "@/src/game/ui/TopBar";
 import { useSpeechInput } from "@/src/game/voice/useSpeechInput";
 import { useSpeechOutput } from "@/src/game/voice/useSpeechOutput";
+import { AuthGuard } from "@/src/components/AuthGuard";
 
 type PendingConfirmation = {
   step: ResolvedActionStep;
@@ -37,6 +38,7 @@ type PendingConfirmation = {
   label: string;
 };
 
+function PlayContent() {
 function formatStepLabel(step: ResolvedActionStep): string {
   const base = step.description.replace(/\.$/, "").toLowerCase();
   if (step.parameters && Object.keys(step.parameters).length > 0) {
@@ -590,5 +592,13 @@ export default function PlayPage() {
         />
       )}
     </main>
+  );
+}
+
+export default function PlayPage() {
+  return (
+    <AuthGuard>
+      <PlayContent />
+    </AuthGuard>
   );
 }

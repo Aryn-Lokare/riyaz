@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# content
+/content/
+
+# docs & design notes
+/DESIGN-framer.md
+/LANDING_NOTES.md
+/public/

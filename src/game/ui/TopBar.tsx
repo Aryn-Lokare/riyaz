@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { DialogueLang } from "../dialogue/types";
 import type { ActName } from "../machine/types";
 
@@ -45,6 +46,15 @@ export function TopBar({
   return (
     <header className="pointer-events-auto relative z-30 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/80 px-4 py-2.5 backdrop-blur-md">
       <div className="flex items-center gap-3">
+        <Link href="/" aria-label="Riyaz home" className="flex items-center shrink-0">
+          <img
+            src="/logo.svg"
+            alt="Riyaz"
+            width={318}
+            height={170}
+            className="h-8 w-auto brightness-0 invert opacity-90 hover:opacity-100 transition-opacity"
+          />
+        </Link>
         <span className="text-sm font-semibold tracking-tight text-amber-300 sm:text-base">
           Blackout: The Night Shift
         </span>

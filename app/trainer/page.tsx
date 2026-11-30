@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { AuthGuard } from "@/src/components/AuthGuard";
 
 type AttemptRow = {
   id: string;
@@ -19,7 +20,7 @@ type AttemptRow = {
   mistakes: string[];
 };
 
-export default function TrainerPage() {
+function TrainerContent() {
   const [attempts, setAttempts] = useState<AttemptRow[]>([]);
   const [source, setSource] = useState<string>("loading");
 
@@ -38,6 +39,15 @@ export default function TrainerPage() {
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between">
           <div>
+            <Link href="/" aria-label="Riyaz home" className="inline-block mb-1">
+              <img
+                src="/logo.svg"
+                alt="Riyaz"
+                width={318}
+                height={170}
+                className="h-10 w-auto brightness-0 invert opacity-90 hover:opacity-100 transition-opacity"
+              />
+            </Link>
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
               Trainer Class View ({source})
             </p>
@@ -101,5 +111,13 @@ export default function TrainerPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function TrainerPage() {
+  return (
+    <AuthGuard>
+      <TrainerContent />
+    </AuthGuard>
   );
 }

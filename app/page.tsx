@@ -1,5 +1,14 @@
-"use client";
+import { Suspense } from "react";
+import { cookies, headers } from "next/headers";
+import LandingClient from "./_components/LandingClient";
+import type { Lang } from "@/content/i18n";
 
+async function DynamicLanding() {
+  const cookieStore = await cookies();
+  const headerStore = await headers();
+
+  const cookieLang = cookieStore.get("riyaz_lang")?.value;
+  const acceptLang = headerStore.get("accept-language") ?? "";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { prewarmResolver } from "@/src/game/intent/resolver";
@@ -38,21 +47,21 @@ export default function HomePage() {
     }
   };
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-6 py-12 text-slate-100">
-      <div className="w-full max-w-xl rounded-3xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-amber-400">
-          VoiceSkill · Electrician Safety Training
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          Blackout: The Night Shift
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-300">
-          It is 9 PM. A family&apos;s home is dark and a child is scared. Speak
-          commands in English or Hinglish to take the call, pack your kit,
-          isolate the supply, verify zero volts, and restore power safely.
-        </p>
+  const initialLang: Lang =
+    cookieLang === "hi" || cookieLang === "en"
+      ? cookieLang
+      : acceptLang.toLowerCase().startsWith("hi")
+      ? "hi"
+      : "en";
 
+  return <LandingClient initialLang={initialLang} />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<LandingClient initialLang="en" />}>
+      <DynamicLanding />
+    </Suspense>
         <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-slate-200">
