@@ -23,7 +23,7 @@ import {
 } from "./embeddings";
 
 export const EMBEDDING_BUDGET_MS = 100;
-export const DEFAULT_LLM_TIMEOUT_MS = 1500;
+export const DEFAULT_LLM_TIMEOUT_MS = 4000;
 export const ACCEPT_CONFIDENCE = 0.8;
 export const CONFIRM_MIN_CONFIDENCE = 0.5;
 export const HIGH_RISK_AUTO_CONFIDENCE = 0.95;

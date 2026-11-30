@@ -82,7 +82,7 @@ export function ScoreCard({ context, coachSummary, onReplay }: ScoreCardProps) {
           Short Circuit at a Tailor Shop
         </div>
 
-        <div className="mt-5 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onReplay}
@@ -95,6 +95,12 @@ export function ScoreCard({ context, coachSummary, onReplay }: ScoreCardProps) {
             className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-amber-400"
           >
             Trainer View
+          </Link>
+          <Link
+            href="/dashboard"
+            className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 hover:border-amber-400"
+          >
+            Go to Dashboard
           </Link>
         </div>
       </div>

@@ -17,6 +17,11 @@ function applySecurityHeaders(response: NextResponse) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    return applySecurityHeaders(NextResponse.next());
+  }
+
   const env = getSupabaseEnv();
 
   // If Supabase env vars aren't configured or URL is invalid, fail closed on protected routes
