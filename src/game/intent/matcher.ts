@@ -41,7 +41,25 @@ const DEVANAGARI_TO_ROMAN: Record<string, string> = {
   दोबारा: "dobara",
   बोलो: "bolo",
   हाँ: "haan",
+  हां: "haan",
+  हाँजी: "haanji",
+  हांजी: "haanji",
+  जी: "ji",
+  ठीक: "theek",
+  सही: "sahi",
+  पक्का: "pakka",
+  बिल्कुल: "bilkul",
+  ओके: "ok",
   नहीं: "nahi",
+  नही: "nahi",
+  ना: "na",
+  मत: "mat",
+  रहने: "rehne",
+  छोड़ो: "chhodo",
+  गलत: "galat",
+  रुको: "ruko",
+  कर: "kar",
+  दो: "do",
   चलो: "chalo",
   दवा: "dawa",
   दूर: "door",
@@ -63,7 +81,7 @@ const NUMBER_WORDS: Record<string, string> = {
 export function normalizeUtterance(raw: string): string {
   const cleaned = raw
     .toLowerCase()
-    .replace(/[?!.,'"]/g, " ")
+    .replace(/[?!.,'"।]/g, " ")
     .trim();
 
   const tokens = cleaned
@@ -120,14 +138,17 @@ export function matchSingleCommand(
     }
   }
 
-  // Layer 2: Stage-filtered Fuse.js fuzzy match
-  const searchItems: SearchItem[] = stageIntents.flatMap((def) =>
-    def.phrases.map((phrase) => ({
-      intent: def,
-      phrase,
-      normalizedPhrase: normalizeUtterance(phrase),
-    }))
-  );
+  // Layer 2: Stage-filtered Fuse.js fuzzy match (exclude CONFIRM_YES/NO so
+  // unrelated short words never prompt "Did you mean: confirm yes?")
+  const searchItems: SearchItem[] = stageIntents
+    .filter((def) => def.id !== "CONFIRM_YES" && def.id !== "CONFIRM_NO")
+    .flatMap((def) =>
+      def.phrases.map((phrase) => ({
+        intent: def,
+        phrase,
+        normalizedPhrase: normalizeUtterance(phrase),
+      }))
+    );
 
   const fuse = new Fuse(searchItems, {
     keys: ["normalizedPhrase", "phrase"],
@@ -180,6 +201,236 @@ export function matchUtterance(raw: string, stage: ActName): MatchDecision[] {
   if (parts.length === 0) return [{ status: "none" }];
 
   return parts.map((part) => matchSingleCommand(part, stage));
+}
+
+const CONFIRM_YES_PHRASES = new Set([
+  "yes",
+  "yeah",
+  "yea",
+  "yep",
+  "yup",
+  "ya",
+  "ok",
+  "okay",
+  "sure",
+  "confirm",
+  "confirmed",
+  "correct",
+  "right",
+  "affirmative",
+  "definitely",
+  "absolutely",
+  "of course",
+  "do it",
+  "go ahead",
+  "proceed",
+  "please do",
+  "sounds good",
+  "fine",
+  "true",
+  "haan",
+  "han",
+  "haanji",
+  "hanji",
+  "haan ji",
+  "han ji",
+  "ji",
+  "ji haan",
+  "ji han",
+  "sahi",
+  "sahi hai",
+  "bilkul",
+  "theek",
+  "thik",
+  "theek hai",
+  "thik hai",
+  "karo",
+  "kar do",
+  "kardo",
+  "haan karo",
+  "haan kar do",
+  "ok karo",
+  "pakka",
+]);
+
+const CONFIRM_NO_PHRASES = new Set([
+  "no",
+  "nope",
+  "nah",
+  "na",
+  "naa",
+  "nai",
+  "nahi",
+  "nahi nahi",
+  "cancel",
+  "cancel it",
+  "stop",
+  "wait",
+  "never mind",
+  "nevermind",
+  "wrong",
+  "incorrect",
+  "negative",
+  "dont",
+  "don't",
+  "do not",
+  "abort",
+  "skip",
+  "back",
+  "not that",
+  "no thanks",
+  "no thank you",
+  "no way",
+  "mat",
+  "mat karo",
+  "rehne do",
+  "rehnedo",
+  "chhodo",
+  "chodo",
+  "galat",
+  "ruko",
+]);
+
+const CONFIRM_POLITE_FILLERS = new Set([
+  "please",
+  "uh",
+  "um",
+  "bhaiya",
+  "sir",
+  "arrey",
+  "kindly",
+  "just",
+  "now",
+]);
+
+const LEADING_NO_WORDS = new Set([
+  "no",
+  "nope",
+  "nah",
+  "na",
+  "naa",
+  "nai",
+  "nahi",
+  "cancel",
+  "mat",
+]);
+
+const LEADING_YES_WORDS = new Set([
+  "yes",
+  "yeah",
+  "yea",
+  "yep",
+  "yup",
+  "ya",
+  "ok",
+  "okay",
+  "sure",
+  "haan",
+  "han",
+  "haanji",
+  "hanji",
+  "sahi",
+  "bilkul",
+]);
+
+export type ConfirmationDecision =
+  | { action: "yes" }
+  | { action: "no" }
+  | { action: "repeat" }
+  | { action: "override"; decisions: MatchDecision[] }
+  | { action: "unrecognized" };
+
+function romanizeConfirmationTokens(raw: string): string[] {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[?!.,।"']/g, (ch) => (ch === "'" ? "'" : " "))
+    .trim();
+
+  return cleaned
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((tok) => DEVANAGARI_TO_ROMAN[tok] ?? tok);
+}
+
+/**
+ * Resolve a spoken response while a "Did you mean: ...?" confirmation prompt is active.
+ */
+export function matchConfirmationUtterance(
+  raw: string,
+  pendingIntent: IntentId,
+  stage: ActName
+): ConfirmationDecision {
+  const tokens = romanizeConfirmationTokens(raw);
+  if (tokens.length === 0) return { action: "unrecognized" };
+
+  const fullText = tokens.join(" ");
+  const trimmedTokens = tokens.filter((tok) => !CONFIRM_POLITE_FILLERS.has(tok));
+  const trimmedText = trimmedTokens.join(" ");
+
+  if (CONFIRM_NO_PHRASES.has(fullText) || CONFIRM_NO_PHRASES.has(trimmedText)) {
+    return { action: "no" };
+  }
+  if (CONFIRM_YES_PHRASES.has(fullText) || CONFIRM_YES_PHRASES.has(trimmedText)) {
+    return { action: "yes" };
+  }
+
+  const first = trimmedTokens[0];
+  if (first && LEADING_NO_WORDS.has(first)) {
+    const remainder = trimmedTokens.slice(1).join(" ");
+    if (remainder) {
+      const remainderDecisions = matchUtterance(remainder, stage);
+      const hasNewCommand = remainderDecisions.some(
+        (d) =>
+          d.status === "matched" &&
+          d.intent !== "CONFIRM_YES" &&
+          d.intent !== "CONFIRM_NO" &&
+          d.intent !== pendingIntent
+      );
+      if (hasNewCommand) {
+        return { action: "override", decisions: remainderDecisions };
+      }
+    }
+    return { action: "no" };
+  }
+
+  if (first && LEADING_YES_WORDS.has(first)) {
+    const second = trimmedTokens[1];
+    if (second && (LEADING_NO_WORDS.has(second) || CONFIRM_NO_PHRASES.has(second))) {
+      return { action: "no" };
+    }
+    return { action: "yes" };
+  }
+
+  // If the user repeated the pending action, or issued REPEAT / a different command
+  const decisions = matchUtterance(raw, stage);
+  if (
+    decisions.length === 1 &&
+    decisions[0].status === "matched" &&
+    decisions[0].intent === "REPEAT"
+  ) {
+    return { action: "repeat" };
+  }
+
+  if (
+    decisions.length === 1 &&
+    (decisions[0].status === "matched" || decisions[0].status === "confirm") &&
+    decisions[0].intent === pendingIntent
+  ) {
+    return { action: "yes" };
+  }
+
+  if (
+    decisions.some(
+      (d) =>
+        d.status === "matched" &&
+        d.intent !== "CONFIRM_YES" &&
+        d.intent !== "CONFIRM_NO"
+    )
+  ) {
+    return { action: "override", decisions };
+  }
+
+  return { action: "unrecognized" };
 }
 
 /** Call /api/interpret with a 2-second timeout for low-confidence transcripts. */

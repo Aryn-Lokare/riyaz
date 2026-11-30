@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ActName } from "../../machine/types";
-import { matchUtterance, normalizeUtterance } from "../matcher";
+import {
+  matchConfirmationUtterance,
+  matchUtterance,
+  normalizeUtterance,
+} from "../matcher";
 import type { IntentId } from "../types";
 
 type EvalCase = {
@@ -98,5 +102,97 @@ describe("intent matcher", () => {
     expect(decisions[1].status === "matched" && decisions[1].intent).toBe(
       "PICK_TESTER"
     );
+  });
+
+  it("never triggers a 'Did you mean: confirm yes/no' prompt from fuzzy noise", () => {
+    const noisyInputs = ["yeah", "okay", "nope", "nah", "on", "now", "you"];
+    for (const phrase of noisyInputs) {
+      for (const decision of matchUtterance(phrase, "danger")) {
+        if (decision.status === "confirm") {
+          expect(decision.intent).not.toBe("CONFIRM_YES");
+          expect(decision.intent).not.toBe("CONFIRM_NO");
+        }
+      }
+    }
+  });
+
+  it("resolves English, Hinglish, and Devanagari voice replies to pending confirmations", () => {
+    const yesCases = [
+      "Yes",
+      "Yeah",
+      "Yep, please",
+      "Okay",
+      "Sure",
+      "Haan",
+      "Haan ji",
+      "Ji",
+      "Ji haan",
+      "Theek hai",
+      "Kar do",
+      "Do it",
+      "Please do",
+      "हाँ",
+      "हां",
+      "जी हाँ",
+      "Yes, switch on the supply",
+      "Switch on the supply",
+    ];
+    for (const phrase of yesCases) {
+      expect({
+        phrase,
+        result: matchConfirmationUtterance(phrase, "RESTORE_SUPPLY", "repair"),
+      }).toEqual({ phrase, result: { action: "yes" } });
+    }
+
+    const noCases = [
+      "No",
+      "Nope",
+      "Nah",
+      "Nahi",
+      "Mat karo",
+      "Rehne do",
+      "Cancel",
+      "No thanks",
+      "नहीं",
+      "ना",
+      "मत करो",
+      "रहने दो",
+    ];
+    for (const phrase of noCases) {
+      expect({
+        phrase,
+        result: matchConfirmationUtterance(phrase, "RESTORE_SUPPLY", "repair"),
+      }).toEqual({ phrase, result: { action: "no" } });
+    }
+  });
+
+  it("handles 'no <new command>', 'repeat', overriding commands, and unrecognized confirmation replies", () => {
+    const noWithOverride = matchConfirmationUtterance(
+      "No, test for voltage",
+      "OPEN_SOCKET",
+      "danger"
+    );
+    expect(noWithOverride.action).toBe("override");
+    if (noWithOverride.action === "override") {
+      expect(noWithOverride.decisions[0]).toMatchObject({
+        status: "matched",
+        intent: "TEST_VOLTAGE",
+      });
+    }
+
+    expect(
+      matchConfirmationUtterance("Repeat", "RESTORE_SUPPLY", "repair")
+    ).toEqual({ action: "repeat" });
+
+    const directOverride = matchConfirmationUtterance(
+      "Test for voltage",
+      "OPEN_SOCKET",
+      "danger"
+    );
+    expect(directOverride.action).toBe("override");
+
+    expect(
+      matchConfirmationUtterance("banana purple", "RESTORE_SUPPLY", "repair")
+    ).toEqual({ action: "unrecognized" });
   });
 });

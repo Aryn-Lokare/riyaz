@@ -34,3 +34,16 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Voice Intent Evaluation & Utterance Recording
+
+- Open `/dev/voice` in the browser to test spoken or typed utterances against the live XState machine, inspect embedding similarity scores and latency breakdowns, toggle fallback simulations (`LLM down`, `network down`, `embedding unavailable`), or run the **Demo Rehearsal Helper**.
+- Every spoken or typed utterance in `/dev/voice` is logged in memory (transcript and metadata only — no raw audio is stored) and can be exported via **Download JSON**.
+- Append or curate labeled entries in `data/utterances.json` (`{ transcript, lang, stage, expectedActionId, expectedParameters?, expectedActions? }`) and run the evaluation benchmark:
+
+```bash
+npm run eval:intents
+# Optional: run only the legacy phrase-list baseline
+npm run eval:intents -- --baseline
+```
+

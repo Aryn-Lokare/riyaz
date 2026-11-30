@@ -1,12 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { prewarmResolver } from "@/src/game/intent/resolver";
 
 export default function HomePage() {
   const [micStatus, setMicStatus] = useState<
     "untested" | "ok" | "denied"
   >("untested");
+  const [warmupState, setWarmupState] = useState<
+    "warming" | "ready" | "timed_out"
+  >("warming");
+
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setWarmupState((prev) => (prev === "warming" ? "timed_out" : prev));
+    }, 3000);
+
+    void prewarmResolver().then(() => {
+      if (active) setWarmupState("ready");
+    });
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const testMic = async () => {
     try {
@@ -53,6 +73,13 @@ export default function HomePage() {
               ? "Microphone access denied. You can still play using the tappable hint chips."
               : "Tap Test Mic to allow audio, or use tap chips anytime."}
           </p>
+          <p className="mt-2 text-[11px] text-amber-300/90">
+            {warmupState === "warming"
+              ? "Getting voice resolver ready (loading embeddings & interpreter)..."
+              : warmupState === "ready"
+              ? "Voice resolver ready."
+              : "Continuing — voice models will finish warming up in the background."}
+          </p>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -67,6 +94,12 @@ export default function HomePage() {
             className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-medium text-slate-200 hover:border-amber-400"
           >
             Trainer View
+          </Link>
+          <Link
+            href="/dev/voice"
+            className="rounded-xl border border-slate-700 px-4 py-3 text-sm font-medium text-slate-300 hover:border-amber-400 hover:text-slate-100"
+          >
+            Voice Dev
           </Link>
           <Link
             href="/dev/scene"
