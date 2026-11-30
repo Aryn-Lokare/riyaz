@@ -31,6 +31,11 @@ import { TopBar } from "@/src/game/ui/TopBar";
 import { useSpeechInput } from "@/src/game/voice/useSpeechInput";
 import { useSpeechOutput } from "@/src/game/voice/useSpeechOutput";
 import { AuthGuard } from "@/src/components/AuthGuard";
+import {
+  createSupabaseBrowserClient,
+  isSupabaseConfigured,
+} from "@/src/lib/supabase/client";
+import { DEFAULT_SCENARIO_ID } from "@/src/scenarios/registry";
 
 type PendingConfirmation = {
   step: ResolvedActionStep;
@@ -38,7 +43,6 @@ type PendingConfirmation = {
   label: string;
 };
 
-function PlayContent() {
 function formatStepLabel(step: ResolvedActionStep): string {
   const base = step.description.replace(/\.$/, "").toLowerCase();
   if (step.parameters && Object.keys(step.parameters).length > 0) {
@@ -59,7 +63,7 @@ function formatActionTitle(id: ActionId, parameters?: Record<string, string>): s
   return prettyId;
 }
 
-export default function PlayPage() {
+function PlayContent() {
   const [snapshot, send] = useMachine(blackoutMachine);
   const [lang, setLang] = useState<DialogueLang>("en");
   const [captionsEnabled, setCaptionsEnabled] = useState(true);
@@ -78,6 +82,7 @@ export default function PlayPage() {
 
   const lastSpokenIdxRef = useRef(0);
   const submittedAttemptRef = useRef(false);
+  const turnVersionRef = useRef(0);
   const pendingConfirmRef = useRef<PendingConfirmation | null>(null);
   const spokenConfirmRef = useRef<PendingConfirmation | null>(null);
   const pipelineModeRef = useRef<"wispr-flow" | "browser-stt">("browser-stt");
@@ -92,6 +97,20 @@ export default function PlayPage() {
   useEffect(() => {
     snapshotRef.current = snapshot;
   }, [snapshot]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createSupabaseBrowserClient();
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      const langs = user?.user_metadata?.spoken_languages;
+      if (
+        Array.isArray(langs) &&
+        (langs.includes("hi") || langs.includes("hinglish"))
+      ) {
+        setLang("hi");
+      }
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -208,6 +227,7 @@ export default function PlayPage() {
 
   const handleTranscript = useCallback(
     async (text: string) => {
+      const turnVersion = ++turnVersionRef.current;
       setIsResolving(true);
       setFallbackNotice(null);
       try {
@@ -220,6 +240,8 @@ export default function PlayPage() {
             pendingConfirmActive: Boolean(activeConfirm),
           }
         );
+
+        if (turnVersion !== turnVersionRef.current) return;
 
         if (result.fallbackNotice) {
           setFallbackNotice(result.fallbackNotice);
@@ -308,8 +330,12 @@ export default function PlayPage() {
     abortListening,
   } = useSpeechInput({
     lang,
+    scenarioId: DEFAULT_SCENARIO_ID,
     onTranscript: (text) => void handleTranscript(text),
-    onBargeIn: stopSpeech,
+    onBargeIn: () => {
+      turnVersionRef.current += 1;
+      stopSpeech();
+    },
     handsFree,
   });
 

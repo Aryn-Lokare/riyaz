@@ -59,7 +59,8 @@ const ALL_STAGES: readonly ActName[] = [
 export const ACTION_REGISTRY: readonly ActionDefinition[] = [
   {
     id: "ANSWER_CALL",
-    description: "Answer the incoming emergency customer phone call.",
+    description:
+      "Answer the incoming emergency customer phone call and greet the caller (e.g. Hello, Sharma Electricals, haan boliye).",
     stages: ["call"],
     risk: "low",
   },

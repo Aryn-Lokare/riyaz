@@ -42,18 +42,19 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 
 export type UseSpeechInputOptions = {
   lang: DialogueLang;
+  scenarioId?: string;
   onTranscript: (text: string) => void;
   onBargeIn?: () => void;
   handsFree?: boolean;
 };
 
 /**
- * Push-to-talk (with optional hands-free) speech input hook.
- * Primary: Wispr Flow API via MediaRecorder -> 16kHz WAV -> /api/transcribe.
- * Fallback: Browser Web Speech API (SpeechRecognition en-IN / hi-IN).
+ * Push-to-talk (with optional hands-free + VAD end-of-speech) speech input hook.
+ * Primary: Browser Web Speech API or MediaRecorder -> 16kHz WAV -> /api/transcribe (Wispr Flow / Groq Whisper).
  */
 export function useSpeechInput({
   lang,
+  scenarioId,
   onTranscript,
   onBargeIn,
   handsFree = false,
@@ -66,6 +67,8 @@ export function useSpeechInput({
 
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const vadCleanupRef = useRef<(() => void) | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const browserSttFailedRef = useRef(false);
   const audioUploadFailedRef = useRef(false);
@@ -168,11 +171,67 @@ export function useSpeechInput({
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
 
+      // Web Audio end-of-speech VAD: auto-stop 650ms after speech ends
+      let rafId: number | null = null;
+      let audioCtx: AudioContext | null = null;
+      let maxTimer: ReturnType<typeof setTimeout> | null = null;
+      const cleanupVad = () => {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        if (maxTimer !== null) clearTimeout(maxTimer);
+        rafId = null;
+        maxTimer = null;
+        void audioCtx?.close();
+        audioCtx = null;
+      };
+      vadCleanupRef.current = cleanupVad;
+
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        audioCtx = new AudioCtx();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        let heardSpeech = false;
+        let silenceStart = 0;
+        const monitor = () => {
+          if (recorder.state !== "recording") return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i += 1) sum += data[i];
+          const avg = sum / data.length;
+
+          if (avg > 14) {
+            heardSpeech = true;
+            silenceStart = 0;
+          } else if (heardSpeech) {
+            if (silenceStart === 0) silenceStart = performance.now();
+            else if (performance.now() - silenceStart > 650) {
+              recorder.stop();
+              return;
+            }
+          }
+          rafId = requestAnimationFrame(monitor);
+        };
+        rafId = requestAnimationFrame(monitor);
+        maxTimer = setTimeout(() => {
+          if (recorder.state === "recording") recorder.stop();
+        }, 10_000);
+      } catch {
+        // If AudioContext fails, user still stops via push-to-talk release
+      }
+
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
       recorder.onstop = async () => {
+        cleanupVad();
         stream.getTracks().forEach((t) => t.stop());
         setState("processing");
 
@@ -180,10 +239,15 @@ export function useSpeechInput({
           const blob = new Blob(chunksRef.current, { type: "audio/webm" });
           const audioBase64 = await blobTo16kWavBase64(blob);
 
+          fetchAbortRef.current?.abort();
+          const controller = new AbortController();
+          fetchAbortRef.current = controller;
+
           const res = await fetch("/api/transcribe", {
             method: "POST",
+            signal: controller.signal,
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ audioBase64, lang }),
+            body: JSON.stringify({ audioBase64, lang, scenarioId }),
           });
 
           const data = (await res.json()) as {
@@ -208,7 +272,11 @@ export function useSpeechInput({
           }
           setState("error");
           setErrorMsg("Voice unavailable. Use tap chips below.");
-        } catch {
+        } catch (err) {
+          if (err instanceof Error && err.name === "AbortError") {
+            setState("idle");
+            return;
+          }
           audioUploadFailedRef.current = true;
           if (!browserSttFailedRef.current && getSpeechRecognitionCtor()) {
             setPipelineMode("browser-stt");
@@ -230,7 +298,7 @@ export function useSpeechInput({
       setState("error");
       setErrorMsg("Voice unavailable. Use tap chips below.");
     }
-  }, [lang]);
+  }, [lang, scenarioId]);
 
   useEffect(() => {
     startAudioUploadRef.current = startWisprFlowRecorder;
@@ -274,6 +342,10 @@ export function useSpeechInput({
   }, []);
 
   const abortListening = useCallback(() => {
+    fetchAbortRef.current?.abort();
+    fetchAbortRef.current = null;
+    vadCleanupRef.current?.();
+    vadCleanupRef.current = null;
     if (
       mediaRecorderRef.current &&
       mediaRecorderRef.current.state === "recording"

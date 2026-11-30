@@ -17,14 +17,25 @@ function t<T extends Record<string, string>>(obj: T, lang: Lang): string {
   return lang in obj ? obj[lang as keyof T] : obj["en" as keyof T];
 }
 
-/** Fade-and-rise — first scroll-into-view only */
+type RevealVariant = "up" | "scale" | "left" | "right";
+
+const REVEAL_INITIAL: Record<RevealVariant, string> = {
+  up: "translateY(18px)",
+  scale: "translateY(14px) scale(0.965)",
+  left: "translateX(-18px)",
+  right: "translateX(18px)",
+};
+
+/** GPU-only scroll reveal — first scroll-into-view only, static for reduced motion */
 function Reveal({
   children,
   delay = 0,
+  variant = "up",
   className = "",
 }: {
   children: React.ReactNode;
   delay?: number;
+  variant?: RevealVariant;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -36,8 +47,8 @@ function Reveal({
     if (mq.matches) return;
 
     el.style.opacity = "0";
-    el.style.transform = "translateY(14px)";
-    el.style.transition = `opacity 0.5s ease ${delay}ms, transform 0.5s ease ${delay}ms`;
+    el.style.transform = REVEAL_INITIAL[variant];
+    el.style.transition = `opacity 580ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 580ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -47,11 +58,11 @@ function Reveal({
           io.disconnect();
         }
       },
-      { threshold: 0.05, rootMargin: "-40px" }
+      { threshold: 0.08, rootMargin: "-30px" }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [delay]);
+  }, [delay, variant]);
 
   return (
     <div ref={ref} className={className}>
@@ -496,6 +507,17 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
 
   return (
     <>
+      {/* Scroll progress indicator */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 inset-x-0 z-[60] h-[2px] origin-left pointer-events-none"
+        style={{
+          transform: "scaleX(var(--scroll-progress, 0))",
+          background:
+            "linear-gradient(90deg, #6a4cf5 0%, #d44df0 55%, #ff7a3d 100%)",
+        }}
+      />
+
       {/* Skip link */}
       <a href="#main-content" className="skip-link">Skip to content</a>
 
@@ -510,7 +532,13 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
           className="relative min-h-dvh flex flex-col justify-between pt-32 pb-10 px-4 sm:px-6 overflow-hidden"
         >
           {/* Background sweeping arc + subtle violet-magenta spotlight (DESIGN-framer dark canvas) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden"
+            style={{
+              transform: "translateY(calc(var(--scroll-progress, 0) * -90px))",
+            }}
+          >
             {/* Soft sweeping diagonal arc inspired by reference */}
             <div
               className="absolute -top-[45%] left-1/2 -translate-x-1/2 w-[1400px] h-[1400px] rounded-full opacity-[0.06]"
@@ -621,7 +649,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
             </Reveal>
             <div className="grid sm:grid-cols-3 gap-6">
               {content.howItWorks.steps.map((s, i) => (
-                <Reveal key={s.n} delay={i * 80}>
+                <Reveal key={s.n} delay={i * 90} variant="scale">
                   <div className="rounded-[var(--r-xl)] border border-hairline bg-[var(--surface-1)] p-6 h-full">
                     <span
                       className="text-display-md font-semibold"
@@ -658,7 +686,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
             </Reveal>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {content.whyItSticks.points.map((p, i) => (
-                <Reveal key={p.title} delay={i * 60}>
+                <Reveal key={p.title} delay={i * 75} variant="scale">
                   <div className="rounded-[var(--r-xl)] border border-hairline bg-[var(--surface-1)] p-6 h-full">
                     <span className="text-2xl" aria-hidden="true">{p.icon}</span>
                     <h3 className="mt-3 text-sm font-semibold text-[var(--ink)]">{p.title}</h3>
@@ -735,7 +763,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
 
             {/* Grid: live first, then planned */}
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
-              <Reveal>
+              <Reveal variant="scale">
                 <TradeCard
                   isLive
                   title={content.trades.live.title}
@@ -746,7 +774,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
                 />
               </Reveal>
               {content.trades.planned.map((c, i) => (
-                <Reveal key={c.title} delay={i * 50}>
+                <Reveal key={c.title} delay={(i + 1) * 65} variant="scale">
                   <TradeCard
                     title={c.title}
                     trade={c.trade}
@@ -797,7 +825,7 @@ export default function LandingClient({ initialLang = "en" }: { initialLang?: La
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
             <div className="grid md:grid-cols-2 gap-10 items-start">
-              <Reveal>
+              <Reveal variant="left">
                 <div>
                   <h2 id="trainers-heading" className="text-display-lg text-[var(--ink)]">
                     {content.trainers.headline}

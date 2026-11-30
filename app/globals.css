@@ -74,10 +74,26 @@
 
 /* ─── BASE ───────────────────────────────────────────────────────────────── */
 html {
-  scroll-behavior: smooth; /* Lenis overrides this, but needed for no-JS */
   background: var(--canvas);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+section[id] {
+  scroll-margin-top: 72px;
 }
 
 body {

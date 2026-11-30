@@ -1,4 +1,7 @@
 import type { DialogueLang } from "../dialogue/types";
+import type { ActName } from "../machine/types";
+import { getScenarioSpec } from "../../scenarios/registry";
+import { matchUtterance } from "./matcher";
 import {
   ACTION_BY_ID,
   getActFromSnapshot,
@@ -734,6 +737,56 @@ export async function resolveUtterance(
           fallbackNotice: simulation.networkDown
             ? "Offline mode: please confirm suggested action or use tap chips."
             : "LLM unavailable: please confirm suggested action or use tap chips.",
+          cacheHit: false,
+        };
+      }
+    }
+  }
+
+  // 4b. Deterministic phrase-catalog safety net (catches exact trade greetings/phrases)
+  if (!negated && !simulation.llmDown && !simulation.networkDown) {
+    const scenario = getScenarioSpec();
+    const decisions = matchUtterance(transcript, stage as ActName);
+    const catalogCandidates: Array<{
+      id: string;
+      parameters?: Record<string, string>;
+      confidence: number;
+    }> = [];
+    for (const d of decisions) {
+      if (d.status === "matched" || d.status === "confirm") {
+        const mapped = scenario.intentAliases[d.intent] ?? { id: d.intent };
+        if (allowedMap.has(mapped.id as ActionId)) {
+          catalogCandidates.push({
+            id: mapped.id,
+            ...(mapped.parameters ? { parameters: mapped.parameters } : {}),
+            confidence: Math.max(0.85, d.confidence),
+          });
+        }
+      }
+    }
+    if (catalogCandidates.length > 0) {
+      const gated = applySafetyGates(
+        catalogCandidates,
+        allowedMap,
+        false,
+        pendingConfirmActive
+      );
+      if (gated.status !== "none") {
+        const totalMs = Math.round(performance.now() - totalStart);
+        return {
+          ...gated,
+          path: "cache",
+          timings: {
+            embeddingMs,
+            llmMs,
+            totalMs,
+            budgetExceeded: false,
+          },
+          stage,
+          stateKey,
+          validActionIds,
+          embeddingScores: embeddingResult?.ranked.slice(0, 5) ?? [],
+          negated,
           cacheHit: false,
         };
       }
