@@ -246,8 +246,15 @@ export const dialogue: Record<string, DialogueLine> = {
   sys_confirm_template: {
     id: "sys_confirm_template",
     speaker: "system",
-    en: "Did you mean: {intent}?",
-    hi: "Kya aapka matlab tha: {intent}?",
+    en: "Did you mean: {intent}? Say yes or no.",
+    hi: "Kya aapka matlab tha: {intent}? Haan ya nahi boliye.",
+    tone: "calm",
+  },
+  sys_confirm_retry: {
+    id: "sys_confirm_retry",
+    speaker: "system",
+    en: "Please say yes or no.",
+    hi: "Kripya haan ya nahi boliye.",
     tone: "calm",
   },
   sys_wrong_order: {
