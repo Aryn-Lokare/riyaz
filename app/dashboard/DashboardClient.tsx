@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -58,6 +58,8 @@ const UPCOMING_GAMES = [
 
 export default function DashboardClient() {
   const router = useRouter();
+  const menuId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
   const [fullName, setFullName] = useState("Learner");
@@ -198,17 +200,18 @@ export default function DashboardClient() {
       {/* Top nav */}
       <header className="nav-glass sticky top-0 z-40 px-4 sm:px-6 pt-4 pb-3">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-          <Link href="/" aria-label="Riyaz home" className="flex items-center">
+          <Link href="/" aria-label="Riyaz home" className="flex items-center shrink-0">
             <img
               src="/logo.svg"
               alt="Riyaz"
               width={318}
               height={170}
-              className="h-9 w-auto brightness-0 invert"
+              className="h-9 w-auto shrink-0 brightness-0 invert"
             />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Desktop actions */}
+          <div className="hidden md:flex items-center gap-3">
             <Link
               href="/onboarding"
               className="btn-secondary text-xs px-3.5 py-2 min-h-[38px]"
@@ -217,7 +220,7 @@ export default function DashboardClient() {
             </Link>
             <Link
               href="/trainer"
-              className="hidden sm:inline-flex btn-secondary text-xs px-3.5 py-2 min-h-[38px]"
+              className="btn-secondary text-xs px-3.5 py-2 min-h-[38px]"
             >
               Trainer View
             </Link>
@@ -230,7 +233,57 @@ export default function DashboardClient() {
               {signingOut ? "Signing out…" : "Sign out"}
             </button>
           </div>
+
+          {/* Mobile hamburger */}
+          <button
+            type="button"
+            className="md:hidden btn-secondary p-2 min-h-[44px] min-w-[44px] items-center justify-center shrink-0"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-controls={menuId}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <span aria-hidden="true">{menuOpen ? "✕" : "☰"}</span>
+          </button>
         </div>
+
+        {/* Mobile dropdown menu */}
+        {menuOpen && (
+          <div
+            id={menuId}
+            className="md:hidden mt-3 border-t border-[var(--hairline-soft)] pt-3 flex flex-col gap-2"
+            role="menu"
+          >
+            <Link
+              href="/onboarding"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-[var(--r-md)] px-3 py-2.5 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--ink)]"
+            >
+              Language & Mic
+            </Link>
+            <Link
+              href="/trainer"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-[var(--r-md)] px-3 py-2.5 text-sm font-medium text-[var(--ink-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--ink)]"
+            >
+              Trainer View
+            </Link>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                void handleSignOut();
+              }}
+              disabled={signingOut}
+              className="rounded-[var(--r-md)] px-3 py-2.5 text-left text-sm font-medium text-[var(--grad-coral)] hover:bg-[var(--surface-1)]"
+            >
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+        )}
       </header>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14">
