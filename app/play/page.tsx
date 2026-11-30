@@ -36,6 +36,10 @@ import {
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
 import { DEFAULT_SCENARIO_ID } from "@/src/scenarios/registry";
+import {
+  recordSimulationRun,
+  type BadgeRank,
+} from "@/src/lib/gamification/progress";
 
 type PendingConfirmation = {
   step: ResolvedActionStep;
@@ -73,6 +77,13 @@ function PlayContent() {
   const [pendingConfirm, setPendingConfirm] =
     useState<PendingConfirmation | null>(null);
   const [coachSummary, setCoachSummary] = useState<string | null>(null);
+  const [learnerName, setLearnerName] = useState<string>("Trainee");
+  const [runGamification, setRunGamification] = useState<{
+    xpEarned: number;
+    pureVoice: boolean;
+    streakDays: number;
+    isNewBest: boolean;
+  } | null>(null);
   const [systemOverrideText, setSystemOverrideText] = useState<string | null>(
     null
   );
@@ -82,6 +93,7 @@ function PlayContent() {
 
   const lastSpokenIdxRef = useRef(0);
   const submittedAttemptRef = useRef(false);
+  const usedTapHintRef = useRef(false);
   const turnVersionRef = useRef(0);
   const pendingConfirmRef = useRef<PendingConfirmation | null>(null);
   const spokenConfirmRef = useRef<PendingConfirmation | null>(null);
@@ -102,6 +114,12 @@ function PlayContent() {
     if (!isSupabaseConfigured()) return;
     const supabase = createSupabaseBrowserClient();
     void supabase.auth.getUser().then(({ data: { user } }) => {
+      const fullName = user?.user_metadata?.full_name;
+      if (typeof fullName === "string" && fullName.trim()) {
+        setLearnerName(fullName.trim());
+      } else if (user?.email) {
+        setLearnerName(user.email.split("@")[0] || "Trainee");
+      }
       const langs = user?.user_metadata?.spoken_languages;
       if (
         Array.isArray(langs) &&
@@ -194,6 +212,7 @@ function PlayContent() {
 
   const handleActionSelect = useCallback(
     (id: ActionId, parameters?: Record<string, string>) => {
+      usedTapHintRef.current = true;
       setSystemOverrideText(null);
       setFallbackNotice(null);
       if (id === "YES" || id === "NO") {
@@ -209,6 +228,7 @@ function PlayContent() {
 
   const handleChipSelect = useCallback(
     (intent: IntentId) => {
+      usedTapHintRef.current = true;
       setSystemOverrideText(null);
       setFallbackNotice(null);
       if (intent === "CONFIRM_YES") {
@@ -396,11 +416,28 @@ function PlayContent() {
       snapshot.context.score,
       snapshot.context.mistakes
     );
+    const pureVoice = !usedTapHintRef.current;
+
+    void recordSimulationRun({
+      scores: snapshot.context.score,
+      weightedScore,
+      badge: badge as BadgeRank,
+      mistakes: snapshot.context.mistakes,
+      pureVoice,
+    }).then(({ state, xpEarned, isNewBest }) => {
+      setRunGamification({
+        xpEarned,
+        pureVoice,
+        streakDays: state.streakDays,
+        isNewBest,
+      });
+    });
 
     void fetch("/api/attempts", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        learnerName,
         startedAt: snapshot.context.startedAt,
         scores: snapshot.context.score,
         weightedScore,
@@ -494,6 +531,8 @@ function PlayContent() {
     stopSpeech();
     lastSpokenIdxRef.current = 0;
     submittedAttemptRef.current = false;
+    usedTapHintRef.current = false;
+    setRunGamification(null);
     setCoachSummary(null);
     setPendingConfirm(null);
     setSystemOverrideText(null);
@@ -614,6 +653,7 @@ function PlayContent() {
         <ScoreCard
           context={snapshot.context}
           coachSummary={coachSummary}
+          gamification={runGamification}
           onReplay={handleReplay}
         />
       )}
