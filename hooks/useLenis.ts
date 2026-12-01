@@ -37,7 +37,7 @@ export function useLenis() {
       lenis.scrollTo(target, { offset: -72 });
     };
 
-    import("@studio-freight/lenis")
+    import("lenis")
       .then(({ default: Lenis }) => {
         const instance = new Lenis({
           lerp: 0.09,

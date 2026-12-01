@@ -34,7 +34,7 @@ The voice pipeline is scenario-driven and designed for low latency and zero hard
 ## Tech Stack
 
 - **Framework**: Next.js 16 (App Router, Turbopack, Cache Components), React 19, TypeScript
-- **Styling & Motion**: Tailwind CSS v4, Lenis (`@studio-freight/lenis`)
+- **Styling & Motion**: Tailwind CSS v4, Lenis (`lenis`)
 - **Auth & Persistence**: Supabase (`@supabase/ssr`, `@supabase/supabase-js`)
 - **Game State & 3D**: XState v5 (`@xstate/react`), Three.js (`@react-three/fiber`, `@react-three/drei`)
 - **Voice & NLP**: Wispr Flow, Groq (`whisper-large-v3-turbo`, LLM interpretation), Anthropic fallback, Fuse.js
@@ -80,6 +80,14 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Or run with Docker (no secret keys required)
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser. The app starts and serves the main screen without any API keys; features that use optional keys show a clear configuration notice if unconfigured.
 
 ---
 
