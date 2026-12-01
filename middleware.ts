@@ -22,11 +22,18 @@ export async function middleware(request: NextRequest) {
     return applySecurityHeaders(NextResponse.next());
   }
 
+  const isDemoUser = request.cookies.get("riyaz_demo_user")?.value === "1";
+  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
+
+  if (isDemoUser && isProtected) {
+    return applySecurityHeaders(NextResponse.next());
+  }
+
   const env = getSupabaseEnv();
 
   // If Supabase env vars aren't configured or URL is invalid, fail closed on protected routes
   if (!env) {
-    if (PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
+    if (isProtected) {
       const authUrl = request.nextUrl.clone();
       authUrl.pathname = "/auth";
       authUrl.searchParams.set("next", pathname);
@@ -66,17 +73,17 @@ export async function middleware(request: NextRequest) {
     user = null;
   }
 
-  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
-
-  if (!user && isProtected) {
+  if (!user && !isDemoUser && isProtected) {
     const authUrl = request.nextUrl.clone();
     authUrl.pathname = "/auth";
     authUrl.searchParams.set("next", pathname);
     return applySecurityHeaders(NextResponse.redirect(authUrl));
   }
 
-  if (user && pathname === "/auth") {
-    const onboardingDone = Boolean(user.user_metadata?.onboarding_completed);
+  if ((user || isDemoUser) && pathname === "/auth") {
+    const onboardingDone = isDemoUser
+      ? true
+      : Boolean(user?.user_metadata?.onboarding_completed);
     const targetUrl = request.nextUrl.clone();
     targetUrl.pathname = onboardingDone ? "/dashboard" : "/onboarding";
     targetUrl.search = "";

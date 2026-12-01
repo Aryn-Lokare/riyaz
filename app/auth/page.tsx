@@ -8,6 +8,7 @@ import {
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
 import { getSafeNextPath } from "@/src/lib/auth/safeRedirect";
+import { startDemoSession } from "@/src/lib/auth/demoSession";
 
 type AuthMode = "signin" | "signup" | "forgot";
 
@@ -35,6 +36,12 @@ function AuthFormInner() {
     setMode(next);
     setError("");
     setNotice("");
+  }
+
+  function handleDemoLogin() {
+    startDemoSession();
+    router.push(nextPath);
+    router.refresh();
   }
 
   async function handleGoogleLogin() {
@@ -406,6 +413,17 @@ function AuthFormInner() {
                 : "Send reset link"}
             </button>
           </form>
+
+          {/* Demo user bypass (no login/signup or keys required) */}
+          <div className="mt-5 pt-5 border-t border-[var(--hairline-soft)]">
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              className="btn-ghost w-full justify-center text-xs"
+            >
+              Continue as Demo User (No sign-up needed) →
+            </button>
+          </div>
         </div>
 
         <p className="mt-6 text-center text-xs text-[var(--ink-muted)]">

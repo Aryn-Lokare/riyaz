@@ -7,6 +7,11 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
+import {
+  getDemoProfile,
+  isDemoSessionClient,
+  updateDemoProfile,
+} from "@/src/lib/auth/demoSession";
 
 export const INDIAN_LANGUAGES = [
   { code: "en", name: "English", native: "English" },
@@ -48,6 +53,14 @@ export default function OnboardingClient() {
   const [selectedLangs, setSelectedLangs] = useState<string[]>(["en"]);
 
   useEffect(() => {
+    if (isDemoSessionClient()) {
+      const demo = getDemoProfile();
+      setUserName(demo.full_name);
+      setSelectedLangs(demo.spoken_languages);
+      setCheckingAuth(false);
+      return;
+    }
+
     if (!isSupabaseConfigured()) {
       router.replace("/auth?next=/onboarding");
       return;
@@ -168,20 +181,30 @@ export default function OnboardingClient() {
 
     try {
       const langsToSave = selectedLangs.length > 0 ? selectedLangs : ["en"];
-      const supabase = createSupabaseBrowserClient();
-      const { error: updateErr } = await supabase.auth.updateUser({
-        data: {
+
+      if (isDemoSessionClient()) {
+        updateDemoProfile({
           spoken_languages: langsToSave,
           spoken_language: langsToSave[0],
           mic_tested: micVerified,
           onboarding_completed: true,
-        },
-      });
+        });
+      } else {
+        const supabase = createSupabaseBrowserClient();
+        const { error: updateErr } = await supabase.auth.updateUser({
+          data: {
+            spoken_languages: langsToSave,
+            spoken_language: langsToSave[0],
+            mic_tested: micVerified,
+            onboarding_completed: true,
+          },
+        });
 
-      if (updateErr) {
-        setError(updateErr.message);
-        setSaving(false);
-        return;
+        if (updateErr) {
+          setError(updateErr.message);
+          setSaving(false);
+          return;
+        }
       }
 
       const uiLang =

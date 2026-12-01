@@ -7,6 +7,11 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
+import {
+  clearDemoSession,
+  getDemoProfile,
+  isDemoSessionClient,
+} from "@/src/lib/auth/demoSession";
 import { INDIAN_LANGUAGES } from "@/app/onboarding/OnboardingClient";
 import {
   DEFAULT_GAMIFICATION,
@@ -82,6 +87,16 @@ export default function DashboardClient() {
     setTodaysDrill(getTodaysDrill());
     setTodayIso(getTodayIsoDate());
     let active = true;
+
+    if (isDemoSessionClient()) {
+      const demo = getDemoProfile();
+      setFullName(demo.full_name);
+      setSpokenLanguages(demo.spoken_languages);
+      setMicTested(demo.mic_tested);
+      setGamification(loadLocalGamification());
+      setCheckingAuth(false);
+      return;
+    }
 
     if (!isSupabaseConfigured()) {
       router.replace("/auth?next=/dashboard");
@@ -159,13 +174,17 @@ export default function DashboardClient() {
 
   async function handleSignOut() {
     setSigningOut(true);
+    clearDemoSession();
     try {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut();
+      if (isSupabaseConfigured()) {
+        const supabase = createSupabaseBrowserClient();
+        await supabase.auth.signOut();
+      }
       router.push("/");
       router.refresh();
     } catch {
-      setSigningOut(false);
+      router.push("/");
+      router.refresh();
     }
   }
 

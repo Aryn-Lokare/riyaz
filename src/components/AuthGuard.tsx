@@ -6,6 +6,7 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
+import { isDemoSessionClient } from "@/src/lib/auth/demoSession";
 
 export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -14,6 +15,11 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+
+    if (isDemoSessionClient()) {
+      setAuthorized(true);
+      return;
+    }
 
     if (!isSupabaseConfigured()) {
       router.replace(`/auth?next=${encodeURIComponent(pathname || "/dashboard")}`);

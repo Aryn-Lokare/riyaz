@@ -35,6 +35,10 @@ import {
   createSupabaseBrowserClient,
   isSupabaseConfigured,
 } from "@/src/lib/supabase/client";
+import {
+  getDemoProfile,
+  isDemoSessionClient,
+} from "@/src/lib/auth/demoSession";
 import { DEFAULT_SCENARIO_ID } from "@/src/scenarios/registry";
 import {
   recordSimulationRun,
@@ -111,6 +115,18 @@ function PlayContent() {
   }, [snapshot]);
 
   useEffect(() => {
+    if (isDemoSessionClient()) {
+      const demo = getDemoProfile();
+      setLearnerName(demo.full_name);
+      if (
+        demo.spoken_languages.includes("hi") ||
+        demo.spoken_languages.includes("hinglish")
+      ) {
+        setLang("hi");
+      }
+      return;
+    }
+
     if (!isSupabaseConfigured()) return;
     const supabase = createSupabaseBrowserClient();
     void supabase.auth.getUser().then(({ data: { user } }) => {
